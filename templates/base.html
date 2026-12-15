@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fr" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>
+        window.SHOW_DECIMALS = {{ 'true' if show_decimals else 'false' }};
+    </script>
+
+    <!-- PWA: theme, iOS standalone mode, icons & manifest -->
+    <meta name="theme-color" content="#0d6efd" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1a1d20" media="(prefers-color-scheme: dark)">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="{{ company.name }}">
+    <meta name="application-name" content="{{ company.name }}">
+    <meta name="format-detection" content="telephone=no">
+    <link rel="manifest" href="{{ url_for('pwa.manifest', v=logo_version) }}">
+    <link rel="apple-touch-icon" href="{{ url_for('pwa.icon', size=180, v=logo_version) }}">
+    <link rel="apple-touch-icon" sizes="152x152" href="{{ url_for('pwa.icon', size=152, v=logo_version) }}">
+    <link rel="apple-touch-icon" sizes="167x167" href="{{ url_for('pwa.icon', size=167, v=logo_version) }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('pwa.icon', size=180, v=logo_version) }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('pwa.icon', size=192, v=logo_version) }}">
+    <link rel="icon" type="image/png" sizes="96x96" href="{{ url_for('pwa.icon', size=96, v=logo_version) }}">
+    <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('pwa.icon', size=48, v=logo_version) }}">
+    <link rel="shortcut icon" href="{{ url_for('settings.app_favicon', v=logo_version) }}">
+    <script>
+        // Apply the saved theme before first paint (avoids a white flash in dark mode).
+        try {
+            var t = localStorage.getItem('theme');
+            if (t === 'dark' || t === 'light') {
+                document.documentElement.setAttribute('data-bs-theme', t);
+            }
+        } catch (e) {}
+    </script>
+
+    <title>{% block title %}{{ company.name }}{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="d-flex" id="wrapper">
+        <nav id="sidebar" class="sidebar shadow-sm">
+            <div class="sidebar-header p-3 border-bottom d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center">
+                    <img src="{{ url_for('settings.app_logo', v=logo_version) }}" alt="Logo"
+                         class="me-2 app-brand-logo"
+                         style="max-height: 38px; max-width: 44px; object-fit: contain;"
+                         onerror="this.outerHTML='<i class=&quot;bi bi-wallet2 me-2 text-primary&quot;></i>'">
+                    <div class="text-truncate">
+                        <h5 class="mb-0 fw-bold text-truncate">{{ company.name }}</h5>
+                        <small class="text-muted d-block text-truncate">{{ company.tagline or 'Gestion des finances & stock' }}</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close d-lg-none" id="sidebarCloseBtn" aria-label="Fermer"></button>
+            </div>
+            {% if current_user.is_authenticated %}
+                <ul class="nav flex-column p-2">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}" href="{{ url_for('dashboard.index') }}">
+                            <i class="bi bi-speedometer2 me-2"></i>Tableau de bord
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'transactions.index' %}active{% endif %}" href="{{ url_for('transactions.index') }}">
+                            <i class="bi bi-list-ul me-2"></i>Transactions
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'persons.index' %}active{% endif %}" href="{{ url_for('persons.index') }}">
+                            <i class="bi bi-people me-2"></i>Personnes
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'categories.index' %}active{% endif %}" href="{{ url_for('categories.index') }}">
+                            <i class="bi bi-credit-card me-2"></i>Modes de paiement
+                        </a>
+                    </li>
+                    <li class="nav-item mt-2 px-3">
+                        <small class="text-muted text-uppercase fw-bold">Facturation</small>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'invoices.create_invoice' %}active{% endif %}" href="{{ url_for('invoices.create_invoice') }}">
+                            <i class="bi bi-file-earmark-plus me-2"></i>Nouvelle Facture
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'invoices.list_invoices' %}active{% endif %}" href="{{ url_for('invoices.list_invoices') }}">
+                            <i class="bi bi-receipt me-2"></i>Mes Factures
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint and 'payments' in request.endpoint %}active{% endif %}" href="{{ url_for('payments.list_payments') }}">
+                            <i class="bi bi-credit-card-2-back me-2"></i>Gestion des Paiements
+                        </a>
+                    </li>
+                    <li class="nav-item mt-2 px-3">
+                        <small class="text-muted text-uppercase fw-bold">Gestion de Stock</small>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'stock.stock_page' %}active{% endif %}" href="{{ url_for('stock.stock_page') }}">
+                            <i class="bi bi-box-seam me-2"></i>Inventaire
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'stock.stock_report' %}active{% endif %}" href="{{ url_for('stock.stock_report') }}">
+                            <i class="bi bi-file-earmark-bar-graph me-2"></i>Rapport de Stock
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'stock.stock_status_report' %}active{% endif %}" href="{{ url_for('stock.stock_status_report') }}">
+                            <i class="bi bi-activity me-2"></i>État du Stock
+                        </a>
+                    </li>
+                    <li class="nav-item mt-2 px-3">
+                        <small class="text-muted text-uppercase fw-bold">Rapports</small>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'reports.daily' %}active{% endif %}" href="{{ url_for('reports.daily') }}">
+                            <i class="bi bi-calendar-day me-2"></i>Quotidien
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'reports.weekly' %}active{% endif %}" href="{{ url_for('reports.weekly') }}">
+                            <i class="bi bi-calendar-week me-2"></i>Hebdomadaire
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'reports.monthly' %}active{% endif %}" href="{{ url_for('reports.monthly') }}">
+                            <i class="bi bi-calendar-month me-2"></i>Mensuel
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'reports.yearly' %}active{% endif %}" href="{{ url_for('reports.yearly') }}">
+                            <i class="bi bi-calendar3 me-2"></i>Annuel
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'reports.person' %}active{% endif %}" href="{{ url_for('reports.person') }}">
+                            <i class="bi bi-person-lines-fill me-2"></i>Par personne
+                        </a>
+                    </li>
+                    <li class="nav-item mt-2 px-3">
+                        <small class="text-muted text-uppercase fw-bold">Analyse</small>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'statistics.index' %}active{% endif %}" href="{{ url_for('statistics.index') }}">
+                            <i class="bi bi-graph-up me-2"></i>Statistiques
+                        </a>
+                    </li>
+
+                    <li class="nav-item mt-2 px-3">
+                        <small class="text-muted text-uppercase fw-bold">Export</small>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('exports.export_pdf') }}">
+                            <i class="bi bi-file-earmark-pdf me-2"></i>PDF
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('exports.export_excel') }}">
+                            <i class="bi bi-file-earmark-excel me-2"></i>Excel
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('exports.export_csv') }}">
+                            <i class="bi bi-filetype-csv me-2"></i>CSV
+                        </a>
+                    </li>
+                    <li class="nav-item mt-2 px-3">
+                        <small class="text-muted text-uppercase fw-bold">Système</small>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint and 'settings' in request.endpoint %}active{% endif %}" href="{{ url_for('settings.index') }}">
+                            <i class="bi bi-gear me-2"></i>Paramètres
+                        </a>
+                    </li>
+                    <li class="nav-item d-none" id="pwaInstallNavItem">
+                        <a class="nav-link" href="#" id="pwaInstallNavLink">
+                            <i class="bi bi-download me-2"></i>Installer l'application
+                        </a>
+                    </li>
+                </ul>
+                <div class="mt-auto p-3 border-top">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <span class="text-muted small text-truncate me-2"><i class="bi bi-person-circle me-1"></i>{{ current_user.username }}</span>
+                        <div class="d-flex align-items-center">
+                            <button class="btn btn-sm btn-outline-secondary me-1" id="themeToggle" title="Changer le thème">
+                                <i class="bi bi-moon-stars"></i>
+                            </button>
+                            <a href="{{ url_for('settings.index') }}" class="btn btn-sm btn-outline-secondary me-1" title="Paramètres">
+                                <i class="bi bi-gear"></i>
+                            </a>
+                            <a href="{{ url_for('auth.change_password') }}" class="btn btn-sm btn-outline-secondary me-1" title="Changer le mot de passe">
+                                <i class="bi bi-key"></i>
+                            </a>
+                            <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-danger" title="Déconnexion">
+                                <i class="bi bi-box-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <div id="page-content-wrapper" class="w-100">
+                <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom sticky-top d-lg-none shadow-sm mobile-top-bar">
+                    <div class="container-fluid px-3">
+                        <button class="btn btn-outline-primary border-0 p-2 me-2" id="mobileMenuToggle" type="button" aria-label="Toggle navigation">
+                            <i class="bi bi-list fs-3"></i>
+                        </button>
+                        <span class="navbar-brand fw-bold me-auto d-flex align-items-center">
+                            <img src="{{ url_for('settings.app_logo', v=logo_version) }}" alt="Logo" class="me-1"
+                                 style="max-height: 30px; max-width: 34px; object-fit: contain;"
+                                 onerror="this.outerHTML='<i class=&quot;bi bi-wallet2 text-primary me-1&quot;></i>'"><span class="text-truncate">{{ company.name }}</span>
+                        </span>
+                        <div class="d-flex align-items-center gap-1">
+                            <button class="btn btn-outline-secondary border-0 p-2" id="mobileThemeToggle" type="button" title="Changer le thème">
+                                <i class="bi bi-moon-stars fs-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </nav>
+            {% else %}
+            <ul class="nav flex-column p-2"></ul>
+            {% endif %}
+
+            <div class="container-fluid p-3 p-md-4">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirmer la suppression</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="deleteModalMessage">Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <form id="deleteForm" method="POST" style="display:inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="request_token" value="{{ request_token() }}">
+                        <button type="submit" class="btn btn-danger">Supprimer</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="mobile-bottom-nav d-lg-none" id="mobileBottomNav">
+        <a href="{{ url_for('dashboard.index') }}" class="mobile-nav-item {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+            <i class="bi bi-speedometer2"></i>
+            <span>Accueil</span>
+        </a>
+        <a href="{{ url_for('transactions.index') }}" class="mobile-nav-item {% if request.endpoint == 'transactions.index' %}active{% endif %}">
+            <i class="bi bi-list-ul"></i>
+            <span>Transactions</span>
+        </a>
+        <a href="{{ url_for('invoices.list_invoices') }}" class="mobile-nav-item {% if request.endpoint in ['invoices.list_invoices', 'invoices.create_invoice'] %}active{% endif %}">
+            <i class="bi bi-receipt"></i>
+            <span>Factures</span>
+        </a>
+        <a href="{{ url_for('stock.stock_page') }}" class="mobile-nav-item {% if request.endpoint in ['stock.stock_page', 'stock.stock_report', 'stock.stock_status_report'] %}active{% endif %}">
+            <i class="bi bi-box-seam"></i>
+            <span>Stock</span>
+        </a>
+        <button type="button" class="mobile-nav-item border-0 bg-transparent" id="mobileBottomMenuToggle">
+            <i class="bi bi-grid"></i>
+            <span>Menu</span>
+        </button>
+    </nav>
+
+    <!-- PWA chrome: update banner, offline pill, install prompt -->
+    <div class="pwa-banner-stack">
+        <div id="pwaUpdateBanner" class="pwa-toast d-none" role="status" aria-live="polite">
+            <i class="bi bi-arrow-repeat pwa-toast-icon" aria-hidden="true"></i>
+            <div class="pwa-toast-body">
+                <strong>Nouvelle version disponible</strong>
+                <span>Rechargez pour profiter des dernières améliorations.</span>
+            </div>
+            <div class="pwa-toast-actions">
+                <button type="button" class="btn btn-sm btn-light" id="pwaUpdateApply">Mettre à jour</button>
+                <button type="button" class="btn btn-sm btn-link text-white p-1" id="pwaUpdateDismiss" aria-label="Plus tard">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="pwaInstallBanner" class="pwa-toast pwa-toast-install d-none" role="status" aria-live="polite">
+            <img src="{{ url_for('pwa.icon', size=48) }}" alt="" width="36" height="36" class="rounded-3 bg-white p-1">
+            <div class="pwa-toast-body">
+                <strong>Installer {{ company.name }}</strong>
+                <span>Accès rapide depuis l'écran d'accueil, plein écran.</span>
+            </div>
+            <div class="pwa-toast-actions">
+                <button type="button" class="btn btn-sm btn-light" id="pwaInstallBtn">Installer</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="pwaConnectionStatus" class="pwa-offline-pill d-none" role="status" aria-live="polite">
+        <i class="bi bi-wifi-off" aria-hidden="true"></i>
+        <span>Hors ligne&nbsp;: consultation uniquement</span>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/pwa.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

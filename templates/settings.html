@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% block title %}Paramètres - {{ company.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1"><i class="bi bi-gear me-2"></i>Paramètres & Sauvegarde</h4>
+        <p class="text-muted small mb-0">Gérez les sauvegardes et la restauration de la base de données.</p>
+    </div>
+    <div>
+        {% if is_up_to_date %}
+            <span class="badge bg-success fs-6 py-2 px-3">
+                <i class="bi bi-check-circle-fill me-1"></i>✓ {{ current_french_month_year }} effectué
+            </span>
+        {% else %}
+            <span class="badge bg-warning text-dark fs-6 py-2 px-3">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>⚠ Sauvegarde requise
+            </span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Card: Company Information -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-building me-2 text-primary"></i>Informations de la société
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">
+                    Utilisées dans le menu, la page de connexion, l'en-tête des factures, les rapports PDF et les exports Excel.
+                </p>
+                <form action="{{ url_for('settings.save_company') }}" method="POST">
+                    {{ company_form.hidden_tag() }}
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            {{ company_form.name.label(class="form-label fw-bold small mb-1") }}
+                            {{ company_form.name(class="form-control", placeholder="Ex: COCINA ESPAÑOLA") }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            {{ company_form.tagline.label(class="form-label fw-bold small mb-1") }}
+                            {{ company_form.tagline(class="form-control", placeholder="Ex: Art MDF") }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            {{ company_form.address.label(class="form-label fw-bold small mb-1") }}
+                            {{ company_form.address(class="form-control", placeholder="Ex: Rue Tange Center Al hirafiyin N 25") }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            {{ company_form.address2.label(class="form-label fw-bold small mb-1") }}
+                            {{ company_form.address2(class="form-control", placeholder="Ex: Imzouren AL Hoceima") }}
+                        </div>
+                        <div class="col-12 col-md-4">
+                            {{ company_form.phone.label(class="form-label fw-bold small mb-1") }}
+                            {{ company_form.phone(class="form-control", placeholder="Ex: +212 6 71 68 75 98") }}
+                        </div>
+                        <div class="col-12 col-md-4">
+                            {{ company_form.email.label(class="form-label fw-bold small mb-1") }}
+                            {{ company_form.email(class="form-control", placeholder="Ex: contact@cocina.ma") }}
+                        </div>
+                        <div class="col-12 col-md-4">
+                            {{ company_form.instagram.label(class="form-label fw-bold small mb-1") }}
+                            {{ company_form.instagram(class="form-control", placeholder="Ex: cocinaespanola") }}
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check2-circle me-1"></i>Enregistrer les informations
+                        </button>
+                        <button type="submit" class="btn btn-outline-secondary" formaction="{{ url_for('settings.reset_company') }}" formnovalidate
+                                onclick="return confirm('Rétablir les informations de la société par défaut ?');">
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>Rétablir les valeurs par défaut
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Card: Application Logo -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-image me-2 text-primary"></i>Logo de l'application
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-4 align-items-center">
+                    <div class="col-12 col-md-3 text-center">
+                        <div class="border rounded-3 d-flex align-items-center justify-content-center p-3 bg-light" style="height: 150px;">
+                            <img src="{{ url_for('settings.app_logo') }}?v={{ range(1000000) | random }}"
+                                 alt="Logo de l'application"
+                                 style="max-width: 100%; max-height: 120px; object-fit: contain;"
+                                 onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'bi bi-image text-muted',style:'font-size:3rem'}))">
+                        </div>
+                        <span class="badge {% if has_custom_logo %}bg-success{% else %}bg-secondary{% endif %} mt-2">
+                            {% if has_custom_logo %}Logo personnalisé{% else %}Logo par défaut{% endif %}
+                        </span>
+                    </div>
+                    <div class="col-12 col-md-9">
+                        <p class="text-muted small mb-3">
+                            Utilisé dans le menu, la page de connexion, l'en-tête des factures et les rapports PDF.
+                            Sans logo personnalisé, l'image COCINA ESPAÑOLA par défaut est utilisée.
+                        </p>
+                        <form action="{{ url_for('settings.upload_logo') }}" method="POST" enctype="multipart/form-data" class="mb-3">
+                            {{ logo_form.hidden_tag() }}
+                            <label for="logoFileInput" class="form-label fw-bold small mb-1">Choisir une image (PNG, JPG, GIF ou WEBP)</label>
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                {{ logo_form.logo_file(class="form-control", id="logoFileInput", accept="image/png,image/jpeg,image/gif,image/webp", style="max-width: 340px;") }}
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-upload me-1"></i>Enregistrer le logo
+                                </button>
+                            </div>
+                        </form>
+                        {% if has_custom_logo %}
+                        <form action="{{ url_for('settings.reset_app_logo') }}" method="POST" class="mb-0"
+                              onsubmit="return confirm('Rétablir le logo par défaut ?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>Rétablir le logo par défaut
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Card 0: Display & PDF Preferences -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-sliders me-2 text-primary"></i>Préférences d'affichage & PDF
+                </h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('settings.toggle_decimals') }}" method="POST" class="d-flex align-items-center justify-content-between mb-3 pb-3 border-bottom">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div>
+                        <h6 class="fw-bold mb-1">Afficher les montants avec décimales (.00)</h6>
+                        <p class="text-muted small mb-0">
+                            Actuellement : <strong>{% if current_user.show_decimals %}Activé (ex: 150.00 DH){% else %}Désactivé (ex: 150 DH){% endif %}</strong>
+                        </p>
+                    </div>
+                    <div class="form-check form-switch fs-4">
+                        <input class="form-check-input" type="checkbox" name="show_decimals" role="switch" id="showDecimalsSwitch" {% if current_user.show_decimals %}checked{% endif %} onchange="this.form.submit()">
+                    </div>
+                </form>
+
+                <form action="{{ url_for('settings.toggle_daily_totals') }}" method="POST" class="d-flex align-items-center justify-content-between">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div>
+                        <h6 class="fw-bold mb-1">Afficher la section "Totaux Quotidiens" dans le PDF mensuel</h6>
+                        <p class="text-muted small mb-0">
+                            Inclut la section "Totaux Quotidiens" lors de la génération du PDF du Rapport mensuel.<br>
+                            Actuellement : <strong>{% if current_user.show_daily_totals %}Activé (Section affichée dans le PDF){% else %}Désactivé (Section masquée par défaut){% endif %}</strong>
+                        </p>
+                    </div>
+                    <div class="form-check form-switch fs-4">
+                        <input class="form-check-input" type="checkbox" name="show_daily_totals" role="switch" id="showDailyTotalsSwitch" {% if current_user.show_daily_totals %}checked{% endif %} onchange="this.form.submit()">
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Card 1: Backup & Restore Section -->
+    <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-database-gear me-2 text-primary"></i>Sauvegarde & Restauration (.db)
+                </h5>
+            </div>
+            <div class="card-body d-flex flex-column justify-content-between">
+                <div>
+                    <p class="text-muted mb-3">
+                        Téléchargez une copie complète de la base de données SQLite au format <code>.db</code> ou restaurez une sauvegarde existante.
+                    </p>
+                    
+                    <div class="mb-4 p-3 bg-light rounded border">
+                        <h6 class="fw-bold mb-2 text-dark"><i class="bi bi-download me-2 text-primary"></i>Télécharger la base de données</h6>
+                        <p class="small text-muted mb-3">Télécharge le fichier <strong>{{ current_french_month_year }}.db</strong>.</p>
+                        <a href="{{ url_for('settings.download_backup') }}" class="btn btn-primary btn-sm px-3">
+                            <i class="bi bi-download me-1"></i>Télécharger la base de données (.db)
+                        </a>
+                    </div>
+
+                    <div class="p-3 bg-light rounded border">
+                        <h6 class="fw-bold mb-2 text-dark"><i class="bi bi-upload me-2 text-danger"></i>Restauration de la base de données</h6>
+                        <form action="{{ url_for('settings.restore_backup') }}" method="POST" enctype="multipart/form-data">
+                            {{ restore_form.hidden_tag() }}
+                            <input type="hidden" name="request_token" value="{{ request_token() }}">
+                            <div class="mb-3">
+                                <label for="database_file" class="form-label small text-muted">Sélectionner un fichier de sauvegarde (.db)</label>
+                                <input class="form-control form-control-sm" type="file" id="database_file" name="database_file" accept=".db" required>
+                            </div>
+                            <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Êtes-vous sûr de vouloir restaurer la base de données ? Toutes les données actuelles seront remplacées.');">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>Restaurer la base de données (.db)
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 2: Automatic Monthly Backup Section -->
+    <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-calendar-check me-2 text-success"></i>Automatic Monthly Backup
+                </h5>
+                {% if is_up_to_date %}
+                    <span class="badge bg-success bg-opacity-10 text-success border border-success px-2 py-1">
+                        <i class="bi bi-check-circle-fill me-1"></i>Up to date
+                    </span>
+                {% else %}
+                    <span class="badge bg-warning bg-opacity-10 text-warning border border-warning px-2 py-1">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>Action required
+                    </span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-4">
+                    Suivi automatique des sauvegardes mensuelles. Le système vous rappelle automatiquement d'effectuer une sauvegarde chaque mois.
+                </p>
+
+                <div class="list-group list-group-flush border rounded overflow-hidden mb-4">
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                        <span class="fw-medium text-muted"><i class="bi bi-file-earmark-text me-2"></i>Dernière sauvegarde</span>
+                        <span class="fw-bold text-dark">
+                            {% if last_backup %}
+                                {{ last_backup.filename }}
+                            {% else %}
+                                Aucune sauvegarde
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                        <span class="fw-medium text-muted"><i class="bi bi-clock-history me-2"></i>Date</span>
+                        <span class="fw-bold text-dark">
+                            {% if last_backup and last_backup.downloaded_at %}
+                                {{ last_backup.downloaded_at.strftime('%d/%m/%Y %H:%M') }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                        <span class="fw-medium text-muted"><i class="bi bi-info-circle me-2"></i>Status</span>
+                        <div>
+                            {% if is_up_to_date %}
+                                <span class="text-success fw-bold">
+                                    <i class="bi bi-check-circle-fill me-1"></i>✓ Up to date
+                                </span>
+                            {% else %}
+                                <span class="text-warning fw-bold">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>⚠ No backup downloaded this month
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                {% if not is_up_to_date %}
+                    <div class="alert alert-warning border-warning d-flex align-items-center justify-content-between mb-0">
+                        <div class="small">
+                            <i class="bi bi-exclamation-triangle-fill me-2 text-warning"></i>
+                            Aucune sauvegarde pour <strong>{{ current_french_month_year }}</strong>.
+                        </div>
+                        <a href="{{ url_for('settings.download_backup') }}" class="btn btn-primary btn-sm ms-2">
+                            <i class="bi bi-download me-1"></i>Sauvegarder maintenant
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="alert alert-success border-success d-flex align-items-center mb-0">
+                        <i class="bi bi-check-circle-fill me-2 text-success fs-5"></i>
+                        <div>
+                            <strong>Sauvegarde à jour !</strong><br>
+                            <small class="text-muted">La sauvegarde pour {{ current_french_month_year }} a été effectuée avec succès.</small>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

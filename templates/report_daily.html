@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Rapport quotidien - {{ company.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h4 class="fw-bold mb-0"><i class="bi bi-calendar-day me-2"></i>Rapport quotidien</h4>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <form method="GET" class="d-flex gap-2 align-items-center">
+            <input type="date" name="date" class="form-control form-control-sm" value="{{ selected_date.isoformat() }}">
+            <button class="btn btn-primary btn-sm"><i class="bi bi-search"></i> Voir</button>
+        </form>
+
+        <div class="d-flex flex-wrap gap-1 align-items-center">
+            <input type="checkbox" class="btn-check" id="hideNetPdf" autocomplete="off" {% if hide_net %}checked{% endif %}>
+            <label class="btn btn-outline-success btn-sm" for="hideNetPdf" id="hideNetLabel" title="Bénéfice net dans le PDF">
+                <i class="bi bi-eye me-1" id="hideNetIcon"></i>Bénéfice net
+            </label>
+
+            <input type="checkbox" class="btn-check" id="hideBalancePdf" autocomplete="off" {% if hide_balance %}checked{% endif %}>
+            <label class="btn btn-outline-success btn-sm" for="hideBalancePdf" id="hideBalanceLabel" title="Solde final dans le PDF">
+                <i class="bi bi-eye me-1" id="hideBalanceIcon"></i>Solde final
+            </label>
+
+            <a id="pdfDownloadBtn" href="{{ url_for('reports.daily_pdf', year=selected_date.year, month=selected_date.month, day=selected_date.day) }}" class="btn btn-danger btn-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-start border-success border-4 shadow-sm">
+            <div class="card-body text-center">
+                <small class="text-muted">Revenus</small>
+                <h4 class="fw-bold text-success mb-0">{{ total_income | format_price }} DH</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-start border-danger border-4 shadow-sm">
+            <div class="card-body text-center">
+                <small class="text-muted">Dépenses</small>
+                <h4 class="fw-bold text-danger mb-0">{{ total_expense | format_price }} DH</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-start border-primary border-4 shadow-sm">
+            <div class="card-body text-center">
+                <small class="text-muted">Solde net</small>
+                <h4 class="fw-bold {% if net_balance >= 0 %}text-success{% else %}text-danger{% endif %} mb-0">{{ net_balance | format_price }} DH</h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-transparent">
+        <h6 class="fw-bold mb-0">Transactions du {{ selected_date.strftime('%d/%m/%Y') }}</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th class="ps-3">Date</th>
+                        <th>Personne</th>
+                        <th>Description</th>
+                        <th class="text-end">Revenu</th>
+                        <th class="text-end">Dépense</th>
+                        <th class="text-end">Net</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transactions %}
+                    <tr>
+                        <td class="ps-3">{{ t.formatted_date }}</td>
+                        <td>{{ t.person.name if t.person else '?' }}</td>
+                        <td>{{ t.description }}</td>
+                        <td class="text-end text-success fw-bold">{% if t.income > 0 %}+{{ t.income | format_price }}{% else %}-{% endif %}</td>
+                        <td class="text-end text-danger fw-bold">{% if t.expense > 0 %}{{ t.expense | format_price }}{% else %}-{% endif %}</td>
+                        <td class="text-end fw-bold {% if t.net >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            {% if t.net >= 0 %}+{% endif %}{{ t.net | format_price }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if not transactions %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">Aucune transaction ce jour</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const hideNetCheck = document.getElementById('hideNetPdf');
+    const hideNetLabel = document.getElementById('hideNetLabel');
+    const hideNetIcon = document.getElementById('hideNetIcon');
+
+    const hideBalanceCheck = document.getElementById('hideBalancePdf');
+    const hideBalanceLabel = document.getElementById('hideBalanceLabel');
+    const hideBalanceIcon = document.getElementById('hideBalanceIcon');
+
+    const pdfBtn = document.getElementById('pdfDownloadBtn');
+    const baseUrl = "{{ url_for('reports.daily_pdf', year=selected_date.year, month=selected_date.month, day=selected_date.day) }}";
+
+    function updateToggleState(checkbox, label, icon) {
+        if (checkbox.checked) {
+            label.className = 'btn btn-outline-danger btn-sm';
+            icon.className = 'bi bi-eye-slash me-1';
+        } else {
+            label.className = 'btn btn-outline-success btn-sm';
+            icon.className = 'bi bi-eye me-1';
+        }
+    }
+
+    function updatePdfUrl() {
+        const params = new URLSearchParams();
+
+        if (hideNetCheck) {
+            updateToggleState(hideNetCheck, hideNetLabel, hideNetIcon);
+            if (hideNetCheck.checked) {
+                params.append('hide_net', '1');
+            }
+        }
+
+        if (hideBalanceCheck) {
+            updateToggleState(hideBalanceCheck, hideBalanceLabel, hideBalanceIcon);
+            if (hideBalanceCheck.checked) {
+                params.append('hide_balance', '1');
+            }
+        }
+
+        const queryString = params.toString();
+        pdfBtn.href = queryString ? baseUrl + '?' + queryString : baseUrl;
+    }
+
+    if (hideNetCheck) {
+        hideNetCheck.addEventListener('change', updatePdfUrl);
+    }
+    if (hideBalanceCheck) {
+        hideBalanceCheck.addEventListener('change', updatePdfUrl);
+    }
+
+    updatePdfUrl();
+});
+</script>
+{% endblock %}

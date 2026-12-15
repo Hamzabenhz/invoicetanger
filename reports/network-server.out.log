@@ -1,0 +1,18 @@
+==================================================
+ACTIVE CONFIG:
+ProductionConfig
+
+DATABASE URL:
+sqlite:///C:\Users\LENOVO\Desktop\claude\invoiceapp\database\app.db
+
+DATABASE ENGINE:
+sqlite
+
+HOST:
+None
+
+DATABASE:
+sqlite:///C:\Users\LENOVO\Desktop\claude\invoiceapp\database\app.db
+==================================================
+ * Serving Flask app 'app'
+ * Debug mode: off

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - {{ company.name }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent border-0">
+                <h5 class="fw-bold mb-0"><i class="bi bi-pencil-square me-2"></i>{{ title }}</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data">
+                    {{ form.hidden_tag() }}
+                    <input type="hidden" name="request_token" value="{{ request_token() }}">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">{{ form.date.label.text }}</label>
+                            {{ form.date(class="form-control", type="date") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ form.person_id.label.text }}</label>
+                            {{ form.person_id(class="form-select" + (" is-invalid" if form.person_id.errors else "")) }}
+                            {% if form.person_id.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.person_id.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ form.payment_method_id.label.text }}</label>
+                            {{ form.payment_method_id(class="form-select") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ form.description.label.text }}</label>
+                            {{ form.description(class="form-control", placeholder="Ex: Achat supermarché", list="descriptions_list", autocomplete="off") }}
+                            <datalist id="descriptions_list">
+                                {% for desc in (descriptions or all_descriptions or []) %}
+                                    <option value="{{ desc.name }}">
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="income" class="form-label fw-semibold text-success">
+                                <i class="bi bi-arrow-down-left-circle me-1"></i>Revenu (DH)
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-success-subtle text-success border-success">+</span>
+                                {{ form.income(class="form-control", id="income", min="0", step="0.01", type="number", placeholder="0") }}
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="expense" class="form-label fw-semibold text-danger">
+                                <i class="bi bi-arrow-up-right-circle me-1"></i>Dépense (DH)
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-danger-subtle text-danger border-danger">-</span>
+                                {{ form.expense(class="form-control", id="expense", min="0", step="0.01", type="number", placeholder="0") }}
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ form.notes.label.text }}</label>
+                            {{ form.notes(class="form-control", rows="2", placeholder="Notes optionnelles...") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ form.receipt.label.text }}</label>
+                            {{ form.receipt(class="form-control") }}
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Enregistrer</button>
+                        <a href="{{ url_for('transactions.index') }}" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

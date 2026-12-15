@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Rapport par personne - {{ company.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h4 class="fw-bold mb-0"><i class="bi bi-person-lines-fill me-2"></i>Rapport par personne</h4>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <form method="GET" class="d-flex gap-2 align-items-center">
+            <select name="month" class="form-select form-select-sm" style="width:140px">
+                {% for i in range(1,13) %}
+                <option value="{{ i }}" {% if selected_month == i %}selected{% endif %}>{{ months_list[i-1] }}</option>
+                {% endfor %}
+            </select>
+            <input type="number" name="year" class="form-control form-control-sm" style="width:90px" value="{{ selected_year }}">
+            <button class="btn btn-primary btn-sm"><i class="bi bi-search"></i></button>
+        </form>
+
+        <div class="d-flex flex-wrap gap-1 align-items-center">
+            <input type="checkbox" class="btn-check" id="hideNetPdf" autocomplete="off" {% if hide_net %}checked{% endif %}>
+            <label class="btn btn-outline-success btn-sm" for="hideNetPdf" id="hideNetLabel" title="Bénéfice net dans le PDF">
+                <i class="bi bi-eye me-1" id="hideNetIcon"></i>Bénéfice net
+            </label>
+
+            <input type="checkbox" class="btn-check" id="hideBalancePdf" autocomplete="off" {% if hide_balance %}checked{% endif %}>
+            <label class="btn btn-outline-success btn-sm" for="hideBalancePdf" id="hideBalanceLabel" title="Solde final dans le PDF">
+                <i class="bi bi-eye me-1" id="hideBalanceIcon"></i>Solde final
+            </label>
+
+            <a id="pdfDownloadBtn" href="{{ url_for('reports.person_pdf', year=selected_year, month=selected_month) }}" class="btn btn-danger btn-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    {% for item in person_data %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="fw-bold"><i class="bi bi-person-circle me-2"></i>{{ item.person.name }}</h5>
+                <small class="text-muted">{{ item.count }} transaction(s)</small>
+                <hr>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <small class="text-muted d-block">Revenus</small>
+                        <strong class="text-success">{{ item.income | format_price }} DH</strong>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted d-block">Dépenses</small>
+                        <strong class="text-danger">{{ item.expense | format_price }} DH</strong>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted d-block">Net</small>
+                        <strong class="{% if item.income - item.expense >= 0 %}text-success{% else %}text-danger{% endif %}">{{ (item.income - item.expense) | format_price }} DH</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% if not person_data %}
+    <div class="col-12 text-center text-muted py-5">Aucune donnée pour cette période</div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const hideNetCheck = document.getElementById('hideNetPdf');
+    const hideNetLabel = document.getElementById('hideNetLabel');
+    const hideNetIcon = document.getElementById('hideNetIcon');
+
+    const hideBalanceCheck = document.getElementById('hideBalancePdf');
+    const hideBalanceLabel = document.getElementById('hideBalanceLabel');
+    const hideBalanceIcon = document.getElementById('hideBalanceIcon');
+
+    const pdfBtn = document.getElementById('pdfDownloadBtn');
+    const baseUrl = "{{ url_for('reports.person_pdf', year=selected_year, month=selected_month) }}";
+
+    function updateToggleState(checkbox, label, icon) {
+        if (checkbox.checked) {
+            label.className = 'btn btn-outline-danger btn-sm';
+            icon.className = 'bi bi-eye-slash me-1';
+        } else {
+            label.className = 'btn btn-outline-success btn-sm';
+            icon.className = 'bi bi-eye me-1';
+        }
+    }
+
+    function updatePdfUrl() {
+        const params = new URLSearchParams();
+
+        if (hideNetCheck) {
+            updateToggleState(hideNetCheck, hideNetLabel, hideNetIcon);
+            if (hideNetCheck.checked) {
+                params.append('hide_net', '1');
+            }
+        }
+
+        if (hideBalanceCheck) {
+            updateToggleState(hideBalanceCheck, hideBalanceLabel, hideBalanceIcon);
+            if (hideBalanceCheck.checked) {
+                params.append('hide_balance', '1');
+            }
+        }
+
+        const queryString = params.toString();
+        pdfBtn.href = queryString ? baseUrl + '?' + queryString : baseUrl;
+    }
+
+    if (hideNetCheck) {
+        hideNetCheck.addEventListener('change', updatePdfUrl);
+    }
+    if (hideBalanceCheck) {
+        hideBalanceCheck.addEventListener('change', updatePdfUrl);
+    }
+
+    updatePdfUrl();
+});
+</script>
+{% endblock %}

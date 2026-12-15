@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Créer une Facture - {{ company.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-0"><i class="bi bi-file-earmark-plus me-2 text-primary"></i>Générateur de Factures</h2>
+        <small class="text-muted">Création et modification des factures</small>
+    </div>
+    <a href="{{ url_for('invoices.list_invoices') }}" class="btn btn-outline-primary">
+        <i class="bi bi-receipt me-1"></i>Toutes les Factures
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <form id="invoice-form">
+            <input type="hidden" name="request_token" id="invoice_request_token" value="{{ request_token() }}">
+            <section class="form-section">
+                <h2><i class="bi bi-info-circle me-1"></i>Informations de la facture</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="invoice_num">N° Facture</label>
+                        <input type="text" id="invoice_num" name="invoice_num" value="001" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="date">Date</label>
+                        <input type="date" id="date" name="date" required>
+                    </div>
+                </div>
+                <div class="form-row mt-3">
+                    <label class="switch-label">
+                        <input type="checkbox" id="show-facture-num">
+                        <span class="switch-slider"></span>
+                        <span class="switch-text">Afficher N° Facture</span>
+                    </label>
+                </div>
+            </section>
+
+            <section class="form-section">
+                <h2><i class="bi bi-person me-1"></i>Client</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="client_name">Nom du client</label>
+                        <input type="text" id="client_name" name="client_name" placeholder="Client" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="client_address">Adresse du client</label>
+                        <div class="d-flex gap-2 align-items-center">
+                            <input type="text" id="client_address" name="client_address" placeholder="Détection GPS ou saisie manuelle..." autocomplete="street-address">
+                            <button type="button" id="btn-detect-gps" class="btn btn-outline-primary px-3" title="Détecter la position GPS" style="min-height: 42px; flex-shrink: 0;">
+                                <i class="bi bi-geo-alt-fill"></i>
+                            </button>
+                        </div>
+                        <small id="gps-status" class="mt-1 d-none" style="font-size: 0.78rem;"></small>
+                        <div class="mt-2">
+                            <input type="text" id="client_address_details" name="client_address_details" placeholder="Complément d'adresse (N° maison, étage, repère...)" autocomplete="address-line2">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="client_phone">Téléphone du client</label>
+                        <input type="tel" id="client_phone" name="client_phone" placeholder="Téléphone...">
+                    </div>
+                </div>
+            </section>
+
+            <section class="form-section">
+                <h2><i class="bi bi-box-seam me-1"></i>Articles</h2>
+                <div class="table-wrapper">
+                    <table id="items-table">
+                        <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th>Quantité</th>
+                                <th>Prix Unitaire (DH)</th>
+                                <th>Montant (DH)</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="items-body">
+                            <tr>
+                                <td><div class="desc-wrapper"><input type="text" class="item-desc" placeholder="Description" required><div class="suggestion-list"></div></div></td>
+                                <td><input type="number" class="item-qty" value="1" min="0" step="any" required></td>
+                                <td><input type="number" class="item-price" value="" placeholder="0" min="0" step="any" required></td>
+                                <td class="item-total">0.00</td>
+                                <td><button type="button" class="btn-remove" title="Supprimer">&times;</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <button type="button" id="btn-add-item" class="btn btn-secondary mt-2">
+                    <i class="bi bi-plus-lg me-1"></i>Ajouter un article
+                </button>
+            </section>
+
+            <section class="form-section totals">
+                <div class="total-line">
+                    <span>Total en DH <small>(c'est le total d'argent)</small></span>
+                    <span id="grand-total">0.00 <small>DH</small></span>
+                </div>
+                <div class="remise-section">
+                    <label class="switch-label">
+                        <input type="checkbox" id="remise-toggle">
+                        <span class="switch-slider"></span>
+                        <span class="switch-text">Remise</span>
+                    </label>
+                    <div id="remise-input-wrap">
+                        <label for="remise-amount">Remise en DH:</label>
+                        <input type="number" id="remise-amount" value="" placeholder="0" min="0" step="any" disabled>
+                    </div>
+                </div>
+                <div class="payer-section">
+                    <label class="switch-label">
+                        <input type="checkbox" id="payer-toggle">
+                        <span class="switch-slider"></span>
+                        <span class="switch-text">Payer en DH</span>
+                    </label>
+                    <div id="payer-input-wrap">
+                        <label for="payer-amount">Payer en DH:</label>
+                        <input type="number" id="payer-amount" value="" placeholder="0" min="0" step="any" disabled>
+                    </div>
+                </div>
+                <div class="total-line final">
+                    <span>Total à payer en DH</span>
+                    <span id="net-total">0.00 <small>DH</small></span>
+                </div>
+            </section>
+
+            <div class="actions">
+                <button type="button" id="btn-preview" class="btn btn-primary">
+                    <i class="bi bi-eye me-1"></i>Aperçu
+                </button>
+                <button type="button" id="btn-pdf" class="btn btn-success">
+                    <i class="bi bi-file-earmark-pdf me-1"></i>Créer une facture
+                </button>
+                <button type="button" id="btn-excel" class="btn btn-info">
+                    <i class="bi bi-file-earmark-excel me-1"></i>Télécharger Excel
+                </button>
+                <button type="button" id="btn-save" class="btn btn-warning">
+                    <i class="bi bi-save me-1"></i>Enregistrer
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="preview-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header d-flex justify-content-between align-items-center">
+            <h2 class="mb-0"><i class="bi bi-file-earmark-richtext me-2 text-primary"></i>Aperçu de la facture</h2>
+            <span class="modal-close fs-3" style="cursor:pointer;">&times;</span>
+        </div>
+        <div class="modal-body" id="preview-body"></div>
+    </div>
+</div>
+
+<!-- Shown after an invoice is successfully saved: share / download / cancel -->
+<div id="invoice-share-modal" class="modal invoice-share-modal" role="dialog" aria-modal="true" aria-labelledby="invoice-share-title" aria-hidden="true">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 class="mb-0" id="invoice-share-title"><i class="bi bi-check-circle-fill me-2 text-success"></i>Facture enregistrée</h2>
+        </div>
+        <div class="modal-body">
+            <p class="mb-1 text-muted small">La facture a bien été enregistrée. Que souhaitez-vous faire ?</p>
+            <p class="mb-3 fw-semibold text-break"><i class="bi bi-file-earmark-pdf text-danger me-1"></i><span id="invoice-share-filename"></span></p>
+            <div id="invoice-share-status" class="alert small py-2 mb-3 d-none" role="status" aria-live="polite"></div>
+            <div class="d-grid gap-2">
+                <button type="button" id="btn-share-whatsapp" class="btn btn-success btn-share-action">📱 Envoyer via WhatsApp</button>
+                <button type="button" id="btn-share-download" class="btn btn-primary btn-share-action">📥 Télécharger le PDF</button>
+                <button type="button" id="btn-share-cancel" class="btn btn-outline-secondary btn-share-action">✕ Annuler</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

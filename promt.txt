@@ -1,0 +1,184 @@
+PROMPT: DETAILED PROJECT BRIEF — FILE-BY-FILE GUIDE
+
+ROLE
+Work as a senior full-stack engineer maintaining the existing project in this repository. Use this file as enduring context for future work. Inspect relevant implementation before changing it, preserve established behavior and architecture, and make the smallest coherent change that fully meets the specific task. Do not rewrite the application or assume a feature beyond what the code confirms.
+
+PRODUCT SUMMARY
+This is a French-language Flask business management application for finance, customers/people, invoices and installment payments, inventory, reports, exports, company settings, backups, and Progressive Web App behavior. It is server-rendered with Jinja templates and uses SQLite locally or PostgreSQL in production. Monetary display uses DH where appropriate. Keep end-user wording in French unless asked otherwise.
+
+STACK AND ARCHITECTURE
+- Python 3.11; Flask 3; Flask-SQLAlchemy; Flask-Login; Flask-WTF/WTForms.
+- Jinja templates, static CSS and JavaScript, application blueprints in routes/.
+- FPDF2 for PDFs and openpyxl for spreadsheets.
+- SQLAlchemy models in models.py; forms in forms.py; shared helpers in utils.py.
+- app.py creates and configures the app, initializes extensions/database, exposes template context and registers blueprints.
+- Development database is SQLite. Production reads DATABASE_URL and can use PostgreSQL. Gunicorn starts app:app.
+- CSRF is enabled. Retry-prone writes use idempotency.py decorators/helpers.
+
+FILE-BY-FILE MAP
+
+ROOT PYTHON FILES
+- app.py — Flask app setup and application factory. Selects development/production config, ensures runtime folders exist, initializes SQLAlchemy, CSRF and Flask-Login, registers filters/context globals and blueprints, creates tables, performs lightweight compatibility migrations, seeds default payment methods/admin/descriptions, and exports the WSGI app. Review carefully for startup behavior and database compatibility when changing initialization. It also contains a database diagnostic endpoint; do not expose diagnostics or change their access policy without assessing security.
+- config.py — Base, development and production configuration. Defines secret key, SQLAlchemy settings, upload/report paths, request size, session lifetime and DB URI selection. DATABASE_URL selects PostgreSQL (including compatibility conversion for postgres://); local development points to database/app.db. Never hardcode real secrets.
+- models.py — SQLAlchemy database schema and domain behavior: User, Person, PaymentMethod, TransactionDescription, Transaction, Invoice, InvoicePayment, Product, StockHistory, MonthlyBackup, and AppSetting. Contains password hash helpers, person financial aggregate methods, transaction net/date properties, payment totals/status recalculation, and key/value settings methods. Treat model constraints, relationships, defaults and legacy schemas as important compatibility contracts.
+- forms.py — WTForms definitions and server-side validators for login, password changes, transactions and receipt files, people, report filters, database restore, logo uploads and company information. Keep validation and accepted file extensions aligned with the routes and templates.
+- idempotency.py — Request token/idempotency utilities and route decorator used to prevent duplicate writes on repeated form submissions. Inspect it before changing tokens, request handling or decorated endpoint behavior.
+- pdf_generator.py — Shared PDF-generation implementation/utilities. Inspect before modifying document layout or report output, and coordinate with invoice/report routes and styles.
+- utils.py — Shared formatting, Waze URL and company information helpers used by templates/routes. Maintain consistent formatting and settings fallbacks.
+- requirements.txt — Pinned/runtime Python dependencies, including Flask extensions, database drivers, Gunicorn, FPDF2, openpyxl and Pillow. Add dependencies only when necessary and ensure production compatibility.
+- Procfile — Deployment command for Gunicorn binding to the platform-provided PORT and serving app:app.
+- runtime.txt — Python runtime version declaration for deployment.
+- .gitignore — Excludes Python caches, local databases, uploaded/runtime files, report outputs, environment file and local editor/virtual environment artifacts. Preserve user data and avoid committing secrets or generated files.
+- promt.txt — This project-wide, file-by-file prompt. Keep it accurate when architecture changes.
+
+ROUTES PACKAGE
+- routes/__init__.py — Imports and registers all feature blueprints. A new route module is not active until its blueprint is registered here.
+- routes/auth.py — Login, logout and change-password flows. Uses Flask-Login and forms. Preserve password hashing, authentication redirects and CSRF behavior.
+- routes/dashboard.py — Main landing dashboard and business overview. Coordinates transaction calculations and summary data for dashboard.html.
+- routes/transactions.py — Financial transaction list and CRUD/duplicate workflows. Supports date/person/payment-method/month/year/search filtering, pagination and running balances. Uses TransactionForm, related Person/PaymentMethod/Description records, receipt handling and idempotency.
+- routes/persons.py — People/customer list, create, edit, delete and detail flows. Detail data includes transaction-related aggregates. Deletion must account for linked transactions.
+- routes/categories.py — Payment method and transaction description management, including editing, deleting, and description reordering/normalization. Preserve uniqueness and ordering.
+- routes/invoices.py — Invoice persistence and JSON representation, create/list/save/update/delete, preview, PDF and Excel generation/download. Synchronizes associated InvoicePayment data. Uses idempotency on save/delete. Coordinate with invoice templates, invoice_script.js, invoice_style.css, models.py, and company settings.
+- routes/payments.py — Payment listing/detail, installment updates, recalculation/status synchronization, and payment export to Excel/CSV/PDF. Keep invoice payment records consistent when updating or exporting.
+- routes/stock.py — Product and inventory operations: product image validation/storage, add/edit/delete, add/remove stock, stock history, status and report screens, JSON stock data, PDF/Excel report generation. Review history and quantity behavior together when changing stock rules.
+- routes/reports.py — Reports landing page; daily, weekly, monthly, yearly and per-person transaction reports; report PDF endpoints and full PDF export. Ensure date boundaries, totals and running balances remain correct.
+- routes/statistics.py — Aggregated business statistics page/data. Keep calculations aligned with transaction/report rules.
+- routes/exports.py — Transaction data exports in CSV, Excel and PDF. Ensure filters, encoding, safe filenames and exported totals match the visible transaction data.
+- routes/settings.py — Settings page and actions for database backup/restore, backup reminder snooze/dismiss, decimal/daily-total preferences, company information, logo upload/reset, app logo/favicon responses. Restore operations and file writes are sensitive; preserve validation, CSRF and error recovery.
+- routes/pwa.py — Serves the PWA manifest, generated icon sizes, service worker and offline page. Keep paths and MIME/cache behavior aligned with the manifest and client-side PWA code.
+
+TEMPLATES
+- templates/base.html — Shared Jinja layout, global navigation, page shell, flash messages, common controls and shared JS/CSS inclusion. Most page-level visual changes should respect this shared structure.
+- templates/login.html — Login screen.
+- templates/change_password.html — Password change form and validation display.
+- templates/dashboard.html — Dashboard summary and module entry points.
+- templates/transactions.html — Transaction table/list, filters, pagination and row actions.
+- templates/transaction_form.html — Add/edit transaction form, person/payment/description choices, amount fields and receipt input.
+- templates/persons.html — People/customer list.
+- templates/person_form.html — Add/edit contact form.
+- templates/categories.html — Payment method and transaction-description administration, including reorder controls.
+- templates/invoice_create.html — Invoice editor/creation interface; works with invoice_script.js for dynamic item rows, calculations, preview and submissions.
+- templates/invoices.html — Saved invoice list and actions for view/edit, PDF/Excel download, and deletion.
+- templates/invoice_pdf.html — HTML invoice preview/document template. Coordinate layout and company/customer/item fields with PDF output.
+- templates/payments.html — Invoice-payment overview/list and status information.
+- templates/payment_detail.html — Installment detail and update form.
+- templates/stock.html — Product inventory management and stock adjustment interface.
+- templates/stock_status.html — Stock status/low-stock report and export actions.
+- templates/stock_report.html — Stock movement/inventory report presentation.
+- templates/reports.html — Reports navigation/landing page.
+- templates/report_daily.html — Daily transactions and totals.
+- templates/report_weekly.html — Weekly transaction report and totals.
+- templates/report_monthly.html — Monthly transaction report and balance information.
+- templates/report_yearly.html — Annual transaction summary.
+- templates/report_person.html — Per-person report for a selected period.
+- templates/statistics.html — Statistics/aggregate view.
+- templates/settings.html — Company configuration, preferences, logo and backup UI.
+- templates/offline.html — Offline fallback page used by PWA service worker.
+- templates/pwa/service-worker.js — Service worker source served by the PWA route; caching and offline strategy. Coordinate with static/js/pwa.js and route URLs.
+
+STATIC ASSETS
+- static/css/style.css — Main application styling. Preserve shared layout and responsive behavior.
+- static/css/invoice_style.css — Invoice-specific visual rules, including document/print layout.
+- static/js/app.js — Shared client-side behavior used across the application. Check templates for loading and selectors before changing it.
+- static/js/invoice_script.js — Invoice editor behavior: line item interactions, client-side calculations, preview/save/export requests and related UI. Server routes remain authoritative for validation and persistence.
+- static/js/pwa.js — Client-side PWA registration/install/offline-related behavior. Keep service worker registration path synchronized.
+- static/manifest.json — Static PWA manifest/metadata if referenced. The application also has a dynamic manifest route; verify which one is actually linked before editing.
+- static/logo.png and static/img/logo.png — Existing logo/brand image copies used by app surfaces. Check references before replacing either.
+- static/uploads/products/a04e2998ad8b4e5fbf7785dc9263ab3a.png — Existing sample/product image asset. Treat it as data/content, not source code; do not overwrite or remove unless a task requires it.
+
+TESTS
+- test_csrf_restore.py — Regression coverage for CSRF protection and database backup restore flow. Preserve secure restore behavior and update tests when intentionally changing it.
+- test_idempotency.py — Regression coverage for duplicate-submit prevention/idempotent routes. Preserve request replay behavior when changing writes or decorator use.
+- test_monthly_backup.py — Regression coverage for monthly backup reminder/backup state behavior. Keep date/month boundary and persistence semantics intact.
+- Do not claim tests passed unless actually run; when asked to verify, run the relevant existing tests and report results.
+
+RUNTIME DIRECTORIES AND GENERATED DATA
+- database/ — Local SQLite database location configured by config.py. Database files are user data and are ignored by Git.
+- uploads/ — Runtime uploaded files, such as receipts and product/company images. Treat as user data. Validate type/size and use safe filenames.
+- reports/ — Runtime-generated report or backup files as used by code. Do not assume a file in this directory is source code.
+- __pycache__/ and .pyc files — Python-generated cache artifacts; not application source.
+
+CORE BUSINESS RULES TO PRESERVE
+- A person’s net balance is total income minus total expenses.
+- A transaction’s net is income minus expense; running balance order and report date boundaries should remain consistent.
+- Invoice payment totals comprise up to four installments; recalculate remaining amount and Pending/Partial/Paid status from invoice total and paid amount.
+- Product stock adjustments should update current quantity and create appropriate stock history with before/after quantities.
+- Transactions and other retry-prone operations use idempotency tokens/decorators.
+- State-changing forms must retain CSRF protection; authentication expectations should be consistent across blueprints.
+- Server-side validation is authoritative even when JavaScript provides a convenient interface.
+
+WORKFLOW FOR FUTURE TASKS
+1. Identify relevant source files from this map, then read their actual contents; this map is guidance, not a substitute for source inspection.
+2. Trace the complete path for the feature: route, model/form, template, static JS/CSS, shared helper, and related tests.
+3. Make focused changes using current project conventions. Maintain URLs, data compatibility, French labels, responsive behavior and security controls.
+4. If a database schema change is necessary, provide a safe compatibility migration for existing installations and explain its effect.
+5. Keep file uploads, exports, backups, financial computations and related-record updates safe and consistent.
+6. Only add dependencies when required. Do not change the deployment stack without a clear task requirement.
+7. Run checks only when requested or required by the task context. Report the exact checks performed and any remaining limitations.
+8. In the completion summary, state what changed, which files changed, and any important assumptions.
+
+For a specific future request, implement that request in this existing project and keep the overall application coherent.
+
+GRAPHIFY-STYLE FILE RELATIONSHIPS AND FEATURE FLOWS
+
+Use this dependency map as a guide when estimating the impact of a change. It records relationships visible in the current imports, route decorators, render_template calls and template URLs. Re-check source when needed; do not infer additional edges without evidence.
+
+APPLICATION STARTUP FLOW
+- app.py imports config.py, models.py, utils.py and routes/__init__.py.
+- routes/__init__.py imports each routes/*.py blueprint and registers it on the Flask app.
+- app.py initializes db from models.py, sets up login/CSRF, template globals, creates/migrates/seeds tables, then exposes app.
+- config.py selects SQLite or PostgreSQL and defines uploads/ and reports/ paths consumed by app.py and feature routes.
+
+SHARED TEMPLATE FLOW
+- templates/base.html is the common shell and links to the PWA manifest/icon endpoints, settings logo/favicon endpoints, shared CSS, app.js, and pwa.js.
+- base.html links navigation to dashboard, transaction, people, category, invoice, payment, stock, report, statistics, export, settings and auth endpoints. A route endpoint rename can therefore break global navigation.
+- Most page templates render inside base.html and receive data from their owning route module; shared values such as persons, payment methods, descriptions, logo/company data, formatting, request token and user preferences are injected from app.py.
+
+TRANSACTION AND CONTACT FLOW
+- routes/transactions.py imports Transaction, Person, PaymentMethod and TransactionDescription from models.py; TransactionForm from forms.py; and idempotency helpers. It renders templates/transactions.html and templates/transaction_form.html.
+- Transaction form/list behavior depends on templates/base.html shared navigation and globals, static/css/style.css, and optional receipt uploads under uploads/.
+- routes/persons.py imports Person, PersonForm, and idempotency support; it renders templates/persons.html, templates/person_form.html, and calls render_template('person_detail.html') for detail. Current repository file inventory does not show templates/person_detail.html, so verify this path before changing or claiming the detail page works.
+- Person transaction aggregates are implemented in models.py and used by person/report/dashboard flows. Deletion behavior must account for Transaction.person_id foreign keys.
+- routes/categories.py edits PaymentMethod and TransactionDescription, and renders templates/categories.html. Those entities feed transaction forms and are also injected as shared template context by app.py.
+
+INVOICE AND PAYMENT FLOW
+- routes/invoices.py imports Invoice, utils helpers, PDF helpers, FPDF2, openpyxl and idempotency. It renders invoice_create.html, invoices.html and invoice_pdf.html, and exposes save, JSON, preview, PDF, Excel and delete endpoints.
+- templates/invoice_create.html is the editor page and loads static/js/invoice_script.js plus invoice styling. The JS fetches invoice JSON, preview, save and PDF endpoints; editing relies on the saved invoice ID. Keep endpoint payloads and response shapes synchronized across JS and routes.
+- templates/invoices.html provides saved-invoice actions that depend on routes/invoices.py. templates/invoice_pdf.html is the HTML invoice preview/document view.
+- Invoice persistence and one-to-one InvoicePayment linkage live in models.py. routes/invoices.py creates/synchronizes payment records; routes/payments.py lists details, updates installments and exports them. InvoicePayment.recalculate in models.py defines paid/remaining/status semantics.
+- Company details/logo flow through utils.py and settings routes into invoice rendering/export; check both generated PDF and preview whenever invoice identity or layout changes.
+
+STOCK FLOW
+- routes/stock.py imports Product and StockHistory from models.py, company/logo helpers, PDF text helper and idempotency. It renders templates/stock.html, stock_report.html and stock_status.html and has JSON/PDF/Excel endpoints.
+- Product images are uploaded under the configured uploads location; stock page actions update Product and append StockHistory. The templates depend on stock route data keys and action URLs.
+- static/uploads/products contains an existing image asset. Treat it as user-facing asset data, not disposable build output.
+
+REPORTING AND EXPORT FLOW
+- routes/dashboard.py and routes/statistics.py query Transaction and render dashboard.html/statistics.html.
+- routes/reports.py queries Transaction and Person, computes period/person totals and renders reports.html plus daily/monthly/weekly/yearly/person templates; it also generates report PDFs.
+- routes/exports.py exports transaction data to CSV, Excel and PDF. routes/payments.py separately exports payment data. routes/stock.py separately exports stock data. Do not assume one export module covers every domain.
+- Report and export calculations should agree with transaction date/person/payment filters and model conventions. pdf_generator.py contains shared PDF-related behavior, while some route modules also define specialized PDF generation directly.
+
+SETTINGS, BACKUP AND BRANDING FLOW
+- routes/settings.py imports MonthlyBackup, restore/logo/company forms, idempotency and utils helpers; it renders settings.html and handles backup download/restore/reminder, user display toggles, company information, and logo operations.
+- models.py defines MonthlyBackup and AppSetting, while user display preferences live on User. app.py exposes company info and display preference values to templates.
+- base.html requests app_logo and favicon endpoints from settings routes. PWA icons/manifest are served through routes/pwa.py, which also uses company/logo helpers and renders offline.html.
+
+PWA FLOW
+- base.html links the dynamic endpoint routes.pwa.manifest and routes.pwa.icon. routes/pwa.py serves manifest, icons, service worker and offline page.
+- templates/pwa/service-worker.js is the service worker source; static/js/pwa.js registers/uses PWA behavior; templates/offline.html is its offline fallback. Keep all referenced paths coherent when changing PWA behavior.
+- static/manifest.json exists alongside the dynamic manifest route. Inspect actual serving/link behavior before editing either to avoid maintaining an unused copy or breaking the active one.
+
+TEST COVERAGE LINKS
+- test_csrf_restore.py is associated with settings backup restore and CSRF behavior.
+- test_idempotency.py is associated with idempotency.py and routes that decorate writes.
+- test_monthly_backup.py is associated with MonthlyBackup/settings backup reminder logic.
+- The current tests cover only selected flows; absence of a test does not prove a feature is correct.
+
+OBSERVED REPOSITORY CAVEATS
+- The route inventory shows routes/persons.py references person_detail.html, but that template is absent from the current tracked file list. Investigate before touching that flow.
+- Both static/manifest.json and a generated/dynamic manifest endpoint exist; confirm which is active through base.html (currently base.html references the dynamic endpoint).
+- Some runtime directories (database/, uploads/, reports/) are created or populated at runtime and may contain user data. Keep them out of source edits unless explicitly required.
+
+CHANGE-IMPACT RULE
+When changing a file, follow its outgoing and incoming links above. For example: changing InvoicePayment.recalculate requires reviewing payment update routes, invoice synchronization, payment detail/list templates and relevant tests; changing a Flask endpoint requires reviewing base.html and any JavaScript fetch calls that target it; changing shared formatting requires reviewing app.py context and all affected templates/PDF/export paths.

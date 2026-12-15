@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Hors ligne - {{ company.name }}{% endblock %}
+
+{% block head %}
+<style>
+    .offline-card {
+        max-width: 520px;
+        margin: 8vh auto;
+        text-align: center;
+    }
+    .offline-icon-wrap {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(13, 110, 253, .1);
+        margin-bottom: 1.25rem;
+    }
+    [data-bs-theme="dark"] .offline-icon-wrap { background: rgba(13, 110, 253, .22); }
+    .offline-icon-wrap i { font-size: 2.75rem; color: #0d6efd; }
+    .offline-steps { text-align: left; }
+    #offlineRetry[disabled] { cursor: progress; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="offline-card">
+    <div class="offline-icon-wrap" aria-hidden="true">
+        <i class="bi bi-wifi-off"></i>
+    </div>
+    <h3 class="fw-bold mb-2">Pas de connexion</h3>
+    <p class="text-muted mb-4">
+        Vous êtes actuellement hors ligne. Les pages que vous avez déjà consultées restent
+        accessibles depuis le menu. Les nouvelles données et les enregistrements
+        nécessitent une connexion.
+    </p>
+
+    <div class="alert alert-light border text-start offline-steps small mb-4">
+        <div class="fw-bold mb-2"><i class="bi bi-info-circle me-1 text-primary"></i>Que faire&nbsp;?</div>
+        <ul class="mb-0 ps-3">
+            <li>Vérifiez le Wi-Fi ou les données mobiles de l'appareil.</li>
+            <li>Réessayez une fois le réseau rétabli : la page se recharge automatiquement.</li>
+            <li>Les factures et rapports déjà ouverts restent consultables.</li>
+        </ul>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-center">
+        <button type="button" class="btn btn-primary px-4" id="offlineRetry">
+            <i class="bi bi-arrow-clockwise me-1"></i>Réessayer
+        </button>
+        <a class="btn btn-outline-secondary px-4" href="{{ url_for('dashboard.index') }}">
+            <i class="bi bi-house me-1"></i>Tableau de bord
+        </a>
+    </div>
+
+    <p class="text-muted small mt-4 mb-0" id="offlineStatus" aria-live="polite">
+        <span class="offline-dot bg-danger"></span> Hors ligne
+    </p>
+</div>
+
+<style>
+    .offline-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 4px;
+        vertical-align: middle;
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const retry = document.getElementById('offlineRetry');
+    const status = document.getElementById('offlineStatus');
+
+    function setOnline(online) {
+        if (!status) return;
+        status.innerHTML = online
+            ? '<span class="offline-dot bg-success"></span> Connexion rétablie'
+            : '<span class="offline-dot bg-danger"></span> Hors ligne';
+    }
+    setOnline(navigator.onLine);
+
+    retry && retry.addEventListener('click', function () {
+        retry.disabled = true;
+        retry.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Connexion…';
+        if (navigator.onLine) {
+            location.reload();
+        } else {
+            setTimeout(function () {
+                retry.disabled = false;
+                retry.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Réessayer';
+                setOnline(false);
+            }, 800);
+        }
+    });
+
+    // Reload as soon as the browser regains connectivity.
+    window.addEventListener('online', function () {
+        setOnline(true);
+        setTimeout(function () { location.reload(); }, 600);
+    });
+    window.addEventListener('offline', function () { setOnline(false); });
+})();
+</script>
+{% endblock %}

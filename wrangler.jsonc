@@ -1,0 +1,38 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "invoiceapp",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-12-14",
+  "containers": [
+    {
+      "class_name": "InvoiceApp",
+      "image": "./Dockerfile",
+      "max_instances": 1,
+      "instance_type": "basic"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "APP",
+        "class_name": "InvoiceApp"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["InvoiceApp"]
+    }
+  ],
+  "secrets": {
+    "required": ["DATABASE_URL", "SECRET_KEY", "ADMIN_PASSWORD"]
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1,
+    "traces": {
+      "enabled": true
+    }
+  }
+}

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    
+    <!-- PWA: theme, iOS standalone mode, icons & manifest -->
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="{{ company.name }}">
+    <meta name="application-name" content="{{ company.name }}">
+    <link rel="manifest" href="{{ url_for('pwa.manifest', v=logo_version) }}">
+    <link rel="apple-touch-icon" href="{{ url_for('pwa.icon', size=180, v=logo_version) }}">
+    <link rel="apple-touch-icon" sizes="152x152" href="{{ url_for('pwa.icon', size=152, v=logo_version) }}">
+    <link rel="apple-touch-icon" sizes="167x167" href="{{ url_for('pwa.icon', size=167, v=logo_version) }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('pwa.icon', size=180, v=logo_version) }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('pwa.icon', size=192, v=logo_version) }}">
+    <link rel="icon" type="image/png" sizes="96x96" href="{{ url_for('pwa.icon', size=96, v=logo_version) }}">
+    <link rel="shortcut icon" href="{{ url_for('settings.app_favicon', v=logo_version) }}">
+
+    <title>Connexion - {{ company.name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .login-card { max-width: 420px; margin: auto; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+    </style>
+</head>
+<body class="d-flex align-items-center justify-content-center py-4" style="padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));">
+    <div class="container px-3">
+        <div class="card login-card border-0">
+            <div class="card-body p-4 p-md-5">
+            <div class="text-center mb-4">
+                <img src="{{ url_for('settings.app_logo', v=logo_version) }}" alt="Logo"
+                     style="max-height: 88px; max-width: 120px; object-fit: contain;"
+                     onerror="this.outerHTML='<i class=&quot;bi bi-wallet2 display-4 text-primary&quot;></i>'">
+                <h3 class="mt-2 fw-bold">{{ company.name }}</h3>
+                <p class="text-muted">{{ company.tagline or 'Gestion des finances & stock' }}</p>
+            </div>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show py-2" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            <form method="POST">
+                {{ form.hidden_tag() }}
+                <input type="hidden" name="request_token" value="{{ request_token() }}">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">{{ form.username.label.text }}</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person"></i></span>
+                        {{ form.username(class="form-control", placeholder="Entrez votre nom", autofocus=true) }}
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">{{ form.password.label.text }}</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        {{ form.password(class="form-control", placeholder="Entrez votre mot de passe") }}
+                    </div>
+                </div>
+                <!-- Remember Me & Submit -->
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                    <div class="form-check">
+                        <input class="form-check-input" id="rememberMe" name="remember_me" type="checkbox" value="y">
+                        <label class="form-check-label small text-muted" for="rememberMe">Se souvenir de moi</label>
+                    </div>
+                </div>
+                {{ form.submit(class="btn btn-primary w-100 btn-lg") }}
+            </form>
+        </div>
+    </div>
+</div>
+<script src="{{ url_for('static', filename='js/pwa.js') }}"></script>
+</body>
+</html>

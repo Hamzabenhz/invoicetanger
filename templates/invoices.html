@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Liste des Factures - {{ company.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-0"><i class="bi bi-receipt me-2"></i>Liste des Factures</h2>
+        <small class="text-muted">Gestion et suivi de toutes les factures enregistrées</small>
+    </div>
+    <a href="{{ url_for('invoices.create_invoice') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Nouvelle facture
+    </a>
+</div>
+
+{% if invoices %}
+    <div class="card mb-4 border-0 shadow-sm">
+        <div class="card-body">
+            <input type="text" id="search-input" class="form-control" placeholder="Rechercher par N° de facture ou nom de client...">
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 invoices-table">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th class="d-none d-md-table-cell">N° Facture</th>
+                        <th>Client</th>
+                        <th>Total Facture</th>
+                        <th>Statut Paiement</th>
+                        <th class="d-none d-md-table-cell">Reste</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for invoice in invoices %}
+                        <tr id="invoice-row-{{ invoice.id }}">
+                            <td data-order="{{ invoice.id }}"><strong>#{{ invoice.id }}</strong></td>
+                            <td class="d-none d-md-table-cell">{{ invoice.invoice_num }}</td>
+                            <td>
+                                <div><strong>{{ invoice.client_name }}</strong></div>
+                                {% if invoice.client_phone %}
+                                    <div><small class="text-muted"><i class="bi bi-telephone me-1"></i>{{ invoice.client_phone }}</small></div>
+                                {% endif %}
+                                {% if invoice.client_address %}
+                                    {% set addr_no_coords = invoice.client_address.split('(')[0].strip() %}
+                                    {% set addr_main = addr_no_coords.split('—')[0].strip() %}
+                                    {% set addr_parts = addr_main.split(',') %}
+                                    {% set short_addr = (addr_parts[0].strip() ~ (', ' ~ addr_parts[1].strip() if addr_parts|length > 1 else '')) if addr_main else invoice.client_address %}
+                                    {% set is_coords = (addr_parts|length == 2 and addr_parts[0].strip().replace('.', '').replace('-', '').isdigit() and addr_parts[1].strip().replace('.', '').replace('-', '').isdigit()) %}
+                                    {% set waze_href = ('https://waze.com/ul?ll=' ~ addr_parts[0].strip() ~ ',' ~ addr_parts[1].strip() ~ '&navigate=yes') if is_coords else ('https://waze.com/ul?q=' ~ (invoice.client_address | urlencode) ~ '&navigate=yes') %}
+                                    <div>
+                                        <small>
+                                            <a href="{{ waze_href }}" data-waze-address="{{ invoice.client_address }}" onclick="if(typeof openInWaze==='function') openInWaze(this, event);" target="_blank" rel="noopener noreferrer" class="text-primary text-decoration-none fw-medium d-inline-block text-truncate align-bottom" style="max-width: 240px;" title="{{ invoice.client_address }}">
+                                                <i class="bi bi-geo-alt-fill text-danger me-1"></i><span class="waze-short-text">{{ short_addr | truncate(38, True, '...') }}</span> <i class="bi bi-box-arrow-up-right ms-1" style="font-size: 0.7rem;"></i>
+                                            </a>
+                                        </small>
+                                    </div>
+                                {% endif %}
+                                {% if invoice.client_address_details %}
+                                    <div><small class="text-muted"><i class="bi bi-house-door me-1"></i>{{ invoice.client_address_details }}</small></div>
+                                {% endif %}
+                                <small class="text-muted"><i class="bi bi-calendar-event me-1"></i>{{ invoice.date }}</small>
+                            </td>
+                            <td><span class="fw-bold">{{ invoice.net_total | format_price }} DH</span></td>
+                            <td>
+                                {% if invoice.payment_status == 'Paid' %}
+                                    <span class="badge bg-success text-white rounded-pill px-3 py-2 fw-bold" style="background-color: #198754 !important; color: #ffffff !important;">PAYÉ</span>
+                                {% elif invoice.payment_status == 'Partial' %}
+                                    <span class="badge bg-warning text-dark px-2 py-1">Partiel</span>
+                                    <div><small class="text-muted">Payé: {{ invoice.total_paid | format_price }} DH</small></div>
+                                {% else %}
+                                    <span class="badge bg-secondary px-2 py-1">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td class="d-none d-md-table-cell">
+                                <span class="fw-semibold {% if invoice.remaining_amount > 0 %}text-danger{% else %}text-success{% endif %}">
+                                    {{ invoice.remaining_amount | format_price }} DH
+                                </span>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('payments.payment_detail', payment_id=invoice.id) }}" class="btn btn-outline-info" title="Gestion des paiements">
+                                        <i class="bi bi-credit-card"></i>
+                                    </a>
+                                    <a href="{{ url_for('invoices.create_invoice') }}?edit={{ invoice.id }}" class="btn btn-outline-warning" title="Modifier">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{{ url_for('invoices.download_saved_pdf', invoice_id=invoice.id) }}" class="btn btn-outline-danger" title="Télécharger PDF">
+                                        <i class="bi bi-file-earmark-pdf"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-outline-success" onclick="shareInvoiceDirectly({{ invoice.id }}, '{{ invoice.client_name | replace('\'', '\\\'') }}', '{{ invoice.invoice_num }}', this)" title="Envoyer via WhatsApp">
+                                        <i class="bi bi-whatsapp"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-danger" onclick="deleteInvoice({{ invoice.id }})" title="Supprimer">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% else %}
+    <div class="card border-0 shadow-sm text-center p-5">
+        <i class="bi bi-inbox fs-1 text-muted mb-3"></i>
+        <h5 class="text-muted">Aucune facture enregistrée pour le moment.</h5>
+        <div class="mt-3">
+            <a href="{{ url_for('invoices.create_invoice') }}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Créer votre première facture
+            </a>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function getCsrfToken() {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute('content') : '';
+    }
+
+    function deleteInvoice(invoiceId) {
+        confirmDelete(async function() {
+            try {
+                const res = await fetch(`/invoices/${invoiceId}/delete`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCsrfToken()
+                    }
+                });
+                const result = await res.json();
+                if (result && result.success) {
+                    window.location.reload();
+                } else {
+                    alert("Erreur lors de la suppression de la facture.");
+                }
+            } catch (e) {
+                alert("Erreur lors de la suppression de la facture.");
+            }
+        }, "Êtes-vous sûr de vouloir supprimer cette facture ? Cette action est irréversible.");
+    }
+
+    document.getElementById('search-input')?.addEventListener('input', (e) => {
+        const query = e.target.value.toLowerCase().trim();
+        const rows = document.querySelectorAll('.invoices-table tbody tr');
+        rows.forEach(row => {
+            const invoiceId  = row.cells[0].textContent.toLowerCase();
+            const invoiceNum = row.cells[1].textContent.toLowerCase();
+            const clientName = row.cells[2].textContent.toLowerCase();
+            if (invoiceId.includes(query) || invoiceNum.includes(query) || clientName.includes(query)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    });
+</script>
+{% endblock %}

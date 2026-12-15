@@ -1,0 +1,9 @@
+bind = '0.0.0.0:8080'
+workers = 1
+threads = 4
+timeout = 120
+graceful_timeout = 120
+keepalive = 5
+accesslog = None
+errorlog = '-'
+capture_output = True

@@ -1,0 +1,921 @@
+/* ==========================================================================
+   INVOICE GENERATOR STYLESHEET (invoice_style.css)
+   Refactored for maximum responsiveness across Desktop, Laptop, Tablet, & Mobile
+   ========================================================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    background-color: #f8f9fa;
+    color: #212529;
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+}
+
+/* Container */
+.container {
+    max-width: 960px;
+    margin: 20px auto;
+    padding: 0 15px;
+}
+
+/* Header Banner */
+header {
+    background: linear-gradient(135deg, #4472C4 0%, #2855a0 100%);
+    color: #ffffff;
+    padding: 24px 28px;
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 4px 15px rgba(68, 114, 196, 0.2);
+}
+
+header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Main Form Card */
+form {
+    background: #ffffff;
+    padding: 28px;
+    border-radius: 0 0 12px 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    border-top: none;
+}
+
+/* Form Sections */
+.form-section {
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.form-section:last-of-type {
+    border-bottom: none;
+    margin-bottom: 16px;
+    padding-bottom: 0;
+}
+
+.form-section h2 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #4472C4;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Responsive Form Rows & Groups */
+.form-row {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.form-group {
+    flex: 1 1 220px;
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 6px;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    color: #212529;
+    background-color: #ffffff;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    -webkit-appearance: none;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: #4472C4;
+    box-shadow: 0 0 0 3px rgba(68, 114, 196, 0.18);
+}
+
+/* Item Table & Scroll Wrapper */
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 8px;
+    border: 1px solid #e9ecef;
+    margin-bottom: 14px;
+    background: #ffffff;
+}
+
+#items-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 540px;
+}
+
+#items-table th {
+    background: #4472C4;
+    color: #ffffff;
+    padding: 12px 14px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+#items-table th:nth-child(2),
+#items-table th:nth-child(3),
+#items-table th:nth-child(4) {
+    text-align: center;
+}
+
+#items-table th:last-child {
+    text-align: center;
+    width: 50px;
+}
+
+#items-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #f1f3f5;
+    vertical-align: middle;
+}
+
+#items-table td input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    transition: border-color 0.2s ease;
+}
+
+#items-table td input:focus {
+    outline: none;
+    border-color: #4472C4;
+    box-shadow: 0 0 0 2px rgba(68, 114, 196, 0.15);
+}
+
+.desc-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+/* Autocomplete Dropdown */
+.suggestion-list {
+    display: none;
+}
+
+.ac-dropdown {
+    display: none;
+    position: fixed;
+    z-index: 999999;
+    background: #ffffff;
+    border: 1px solid #4472C4;
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    max-height: 220px;
+    overflow-y: auto;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    -webkit-overflow-scrolling: touch;
+}
+
+.ac-dropdown.active {
+    display: block;
+}
+
+#items-table td input.item-desc.ac-open {
+    border-radius: 6px 6px 0 0;
+    border-color: #4472C4;
+}
+
+.suggestion-item {
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    color: #212529;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.suggestion-item:hover,
+.suggestion-item.selected {
+    background-color: #e8f0fe;
+    color: #4472C4;
+    font-weight: 600;
+}
+
+.suggestion-other {
+    border-top: 1px solid #e9ecef;
+    color: #4472C4;
+    font-weight: 700;
+    background-color: #f8f9fa;
+}
+
+.suggestion-other:hover {
+    background-color: #e8f0fe;
+}
+
+/* Calculated Items Total */
+.item-total {
+    font-weight: 700;
+    color: #4472C4;
+    text-align: center;
+    font-size: 0.95rem;
+    white-space: nowrap;
+}
+
+/* Remove Row Button */
+.btn-remove {
+    background: #dc3545;
+    color: #ffffff;
+    border: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1.2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+    margin: 0 auto;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.btn-remove:hover {
+    background-color: #c82333;
+}
+
+.btn-remove:active {
+    transform: scale(0.95);
+}
+
+/* Button Base Styles */
+.btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.btn:active {
+    transform: scale(0.98);
+}
+
+.btn-secondary {
+    background-color: #e9ecef;
+    color: #495057;
+}
+
+.btn-secondary:hover {
+    background-color: #dee2e6;
+    color: #212529;
+}
+
+.btn-primary {
+    background-color: #4472C4;
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background-color: #3661b0;
+}
+
+.btn-success {
+    background-color: #198754;
+    color: #ffffff;
+}
+
+.btn-success:hover {
+    background-color: #157347;
+}
+
+.btn-info {
+    background-color: #0dcaf0;
+    color: #000000;
+}
+
+.btn-info:hover {
+    background-color: #31d2f2;
+}
+
+.btn-save,
+.btn-warning {
+    background-color: #ffc107;
+    color: #000000;
+}
+
+.btn-save:hover,
+.btn-warning:hover {
+    background-color: #ffca2c;
+}
+
+/* Totals Summary Section */
+.totals {
+    text-align: right;
+    padding-top: 10px;
+}
+
+.total-line {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #4472C4;
+    margin-bottom: 8px;
+}
+
+.total-line small {
+    font-size: 0.85rem;
+    font-weight: 400;
+}
+
+.total-line span small {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: #6c757d;
+}
+
+.total-line.final {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 2px solid #4472C4;
+    font-size: 1.35rem;
+    color: #198754;
+}
+
+/* Discount & Payment Toggles */
+.remise-section,
+.payer-section {
+    margin-top: 14px;
+    padding: 10px 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+#remise-input-wrap,
+#payer-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#remise-input-wrap label,
+#payer-input-wrap label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #495057;
+}
+
+#remise-input-wrap input,
+#payer-input-wrap input {
+    width: 110px;
+    padding: 8px 12px;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    text-align: right;
+}
+
+#remise-input-wrap input:focus,
+#payer-input-wrap input:focus {
+    outline: none;
+    border-color: #dc3545;
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.15);
+}
+
+.remise-section .switch-text,
+.payer-section .switch-text {
+    font-weight: 600;
+    color: #dc3545;
+}
+
+.remise-section .switch-label input:checked ~ .switch-text,
+.payer-section .switch-label input:checked ~ .switch-text {
+    color: #198754;
+}
+
+/* Custom Switch Toggle */
+.switch-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.switch-label input {
+    display: none;
+}
+
+.switch-slider {
+    position: relative;
+    width: 52px;
+    height: 26px;
+    background: #dc3545;
+    border-radius: 26px;
+    transition: background 0.3s ease;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 0.5px;
+}
+
+.switch-slider::before {
+    content: "OFF";
+    transition: opacity 0.3s ease;
+}
+
+.switch-slider::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 22px;
+    height: 22px;
+    background: #ffffff;
+    border-radius: 50%;
+    transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    z-index: 1;
+}
+
+.switch-label input:checked + .switch-slider {
+    background: #198754;
+}
+
+.switch-label input:checked + .switch-slider::before {
+    content: "ON";
+}
+
+.switch-label input:checked + .switch-slider::after {
+    transform: translateX(26px);
+}
+
+.switch-text {
+    font-size: 0.88rem;
+    color: #495057;
+    font-weight: 500;
+}
+
+/* Action Buttons Container */
+.actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 24px;
+    flex-wrap: wrap;
+}
+
+/* Modal Dialog */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(3px);
+    z-index: 10000;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    overflow-y: auto;
+    transition: opacity 0.3s ease;
+}
+
+.modal.active {
+    display: flex;
+}
+
+.modal-content {
+    background: #ffffff;
+    border-radius: 12px;
+    max-width: 850px;
+    width: 100%;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    border-bottom: 1px solid #e9ecef;
+    background: #f8f9fa;
+}
+
+.modal-header h2 {
+    font-size: 1.1rem;
+    color: #4472C4;
+    font-weight: 700;
+}
+
+.modal-close {
+    font-size: 1.75rem;
+    cursor: pointer;
+    color: #6c757d;
+    transition: color 0.2s ease;
+    line-height: 1;
+}
+
+.modal-close:hover {
+    color: #212529;
+}
+
+.modal-body {
+    padding: 20px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.modal-body iframe {
+    width: 100%;
+    height: 65vh;
+    min-height: 400px;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+}
+
+/* Navbar overrides for stand-alone layout if present */
+.navbar {
+    background: linear-gradient(135deg, #4472C4, #2855a0);
+    color: white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    position: sticky;
+    top: 0;
+    z-index: 900;
+}
+
+.nav-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+}
+
+.nav-brand {
+    color: white;
+    text-decoration: none;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.nav-links {
+    display: flex;
+    gap: 18px;
+}
+
+.nav-links a {
+    color: rgba(255,255,255,0.85);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* Dark Mode Support for Invoice Form */
+[data-bs-theme="dark"] form {
+    background-color: #2b2f33;
+    border-color: #343a40;
+    color: #dee2e6;
+}
+
+[data-bs-theme="dark"] .form-section {
+    border-bottom-color: #343a40;
+}
+
+[data-bs-theme="dark"] .form-section h2 {
+    color: #6ea8fe;
+}
+
+[data-bs-theme="dark"] .form-group label {
+    color: #adb5bd;
+}
+
+[data-bs-theme="dark"] .form-group input,
+[data-bs-theme="dark"] #items-table td input,
+[data-bs-theme="dark"] #remise-input-wrap input,
+[data-bs-theme="dark"] #payer-input-wrap input {
+    background-color: #1a1d21;
+    border-color: #495057;
+    color: #dee2e6;
+}
+
+[data-bs-theme="dark"] .table-wrapper {
+    background-color: #2b2f33;
+    border-color: #343a40;
+}
+
+[data-bs-theme="dark"] #items-table td {
+    border-bottom-color: #343a40;
+}
+
+[data-bs-theme="dark"] .ac-dropdown {
+    background-color: #2b2f33;
+    border-color: #495057;
+}
+
+[data-bs-theme="dark"] .suggestion-item {
+    color: #dee2e6;
+}
+
+[data-bs-theme="dark"] .suggestion-item:hover,
+[data-bs-theme="dark"] .suggestion-item.selected {
+    background-color: #343a40;
+    color: #6ea8fe;
+}
+
+[data-bs-theme="dark"] .modal-content {
+    background-color: #2b2f33;
+    color: #dee2e6;
+}
+
+[data-bs-theme="dark"] .modal-header {
+    background-color: #1a1d21;
+    border-bottom-color: #343a40;
+}
+
+/* ==========================================================================
+   MEDIA QUERIES (RESPONSIVE BREAKPOINTS)
+   ========================================================================== */
+
+/* Tablet (max-width: 991px) */
+@media (max-width: 991.98px) {
+    .container {
+        margin: 10px auto;
+        padding: 0 10px;
+    }
+
+    form {
+        padding: 20px;
+    }
+}
+
+/* Mobile Devices (max-width: 768px) */
+@media (max-width: 768px) {
+    /* Prevent iOS Safari input auto-zoom by enforcing 16px font-size */
+    input, select, textarea, .form-group input, #items-table td input {
+        font-size: 16px !important;
+    }
+
+    .container {
+        padding: 0 8px;
+        margin: 5px auto;
+    }
+
+    header {
+        padding: 16px 20px;
+    }
+
+    header h1 {
+        font-size: 1.25rem;
+    }
+
+    form {
+        padding: 16px;
+    }
+
+    /* Stack form rows vertically */
+    .form-row {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .form-group {
+        width: 100%;
+        min-width: 100%;
+    }
+
+    /* Mobile Table: five columns never fit a phone, so each article row
+       becomes a card. Cells keep their DOM order (description, quantity,
+       price, amount, delete) and are labelled via ::before, so the markup and
+       invoice_script.js row creation stay unchanged. */
+    .table-wrapper {
+        overflow-x: visible;
+        border: 0;
+        background: transparent;
+        margin-bottom: 10px;
+    }
+
+    #items-table,
+    #items-table tbody,
+    #items-table tr,
+    #items-table td {
+        display: block;
+        width: 100%;
+    }
+
+    #items-table {
+        min-width: 0;
+        table-layout: auto;
+    }
+
+    /* Column headings are redundant once every field is labelled inline. */
+    #items-table thead {
+        display: none;
+    }
+
+    #items-table tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        padding: 10px;
+        margin-bottom: 10px;
+        border: 1px solid #e9ecef;
+        border-radius: 10px;
+        background: #ffffff;
+        position: relative;
+    }
+
+    #items-table td {
+        padding: 0;
+        border: 0;
+    }
+
+    /* Description spans the full width; quantity and price share a row. */
+    #items-table td:nth-child(1) { grid-column: 1 / -1; }
+    #items-table td:nth-child(2) { grid-column: 1; }
+    #items-table td:nth-child(3) { grid-column: 2; }
+
+    /* Amount and the delete button share the last row. */
+    #items-table td:nth-child(4) { grid-column: 1; }
+    #items-table td:nth-child(5) {
+        grid-column: 2;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-end;
+    }
+
+    /* Inline field labels. */
+    #items-table td:nth-child(2)::before {
+        content: "Quantité";
+    }
+
+    #items-table td:nth-child(3)::before {
+        content: "Prix Unitaire (DH)";
+    }
+
+    #items-table td:nth-child(2)::before,
+    #items-table td:nth-child(3)::before,
+    #items-table td:nth-child(4)::before {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        margin-bottom: 3px;
+    }
+
+    #items-table td:nth-child(4)::before {
+        content: "Montant (DH)";
+    }
+
+    #items-table td input {
+        padding: 9px 10px;
+    }
+
+    .desc-wrapper {
+        width: 100%;
+    }
+
+    .item-total {
+        font-size: 1rem;
+        font-weight: 600;
+        padding: 9px 10px;
+        border-radius: 6px;
+        background: #f8f9fa;
+        color: #212529;
+    }
+
+    .btn-remove {
+        width: 40px;
+        height: 40px;
+        font-size: 1.1rem;
+        flex: 0 0 auto;
+    }
+
+    /* Dark theme: the card background lives on the row. */
+    [data-bs-theme="dark"] #items-table tr {
+        background: #2b2f33;
+        border-color: #343a40;
+    }
+
+    [data-bs-theme="dark"] .item-total {
+        background: #1a1d21;
+        color: #dee2e6;
+    }
+
+    [data-bs-theme="dark"] #items-table td:nth-child(2)::before,
+    [data-bs-theme="dark"] #items-table td:nth-child(3)::before,
+    [data-bs-theme="dark"] #items-table td:nth-child(4)::before {
+        color: #9aa4ae;
+    }
+
+    /* Stack Actions / Buttons vertically */
+    .actions {
+        flex-direction: column;
+        width: 100%;
+        gap: 10px;
+    }
+
+    .actions .btn {
+        width: 100%;
+        min-height: 46px;
+        font-size: 1rem;
+    }
+
+    .remise-section,
+    .payer-section {
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .totals {
+        text-align: right;
+    }
+
+    .total-line {
+        font-size: 1rem;
+    }
+
+    .total-line.final {
+        font-size: 1.2rem;
+    }
+
+    .modal {
+        padding: 10px;
+    }
+
+    .modal-content {
+        max-height: 95vh;
+    }
+
+    .modal-body iframe {
+        height: 70vh;
+        min-height: 300px;
+    }
+}
+
+/* Small Mobile Phones (max-width: 480px) */
+@media (max-width: 480px) {
+    form {
+        padding: 12px;
+    }
+
+    .form-section {
+        margin-bottom: 16px;
+        padding-bottom: 14px;
+    }
+
+    .remise-section,
+    .payer-section {
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+    }
+}
