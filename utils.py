@@ -75,10 +75,10 @@ def reset_company_info():
 # The logo used by the app (sidebar, login, facture PDF header and report
 # PDFs). An upload from Paramètres is stored under uploads/branding/ and its
 # relative path saved in the ``app_settings`` table. Without an upload the
-# built-in COCINA ESPAÑOLA image (static/img/logo.png) is used.
+# built-in COCINA ESPAÑOLA image (static/img/logo.webp) is used.
 LOGO_SETTING_KEY = 'app_logo'
 LOGO_UPLOAD_SUBDIR = os.path.join('uploads', 'branding')
-DEFAULT_LOGO_RELPATH = os.path.join('static', 'img', 'logo.png')
+DEFAULT_LOGO_RELPATH = os.path.join('static', 'img', 'logo.webp')
 
 
 def uploads_root():
