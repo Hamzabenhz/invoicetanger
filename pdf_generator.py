@@ -59,7 +59,7 @@ def _fmt(val):
 
 def _get_logo_path():
     # Reports use the logo configured in Paramètres, falling back to the
-    # bundled static/img/logo.png when no custom logo is set.
+    # bundled static/img/logo.webp when no custom logo is set.
     try:
         from utils import app_logo_path
         path = app_logo_path()
@@ -69,9 +69,9 @@ def _get_logo_path():
         pass
     try:
         from flask import current_app
-        return os.path.join(current_app.root_path, 'static', 'img', 'logo.png')
+        return os.path.join(current_app.root_path, 'static', 'img', 'logo.webp')
     except RuntimeError:
-        return os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'img', 'logo.png')
+        return os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'img', 'logo.webp')
 
 
 class FinanceReportPDF(FPDF):
